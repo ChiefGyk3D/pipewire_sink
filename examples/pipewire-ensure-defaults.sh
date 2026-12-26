@@ -59,10 +59,10 @@ else
     LOG "  Is ~/.config/pipewire/pipewire.conf.d/60-combined-sink.conf installed?"
 fi
 
-# Default source: prefer USB analog input (mic/mixer), accept digital
+# Default source: use the first USB HiFi mic, analog, or digital input.
 usb_source=$(pactl list short sources 2>/dev/null |
     awk '{print $2}' | grep "^alsa_input" |
-    grep -E "usb-.*(analog-stereo|iec958-stereo)" | head -1) || true
+    grep -E "usb-.*(HiFi__Mic__source|analog-stereo|iec958-stereo)" | head -1) || true
 if [ -n "${usb_source:-}" ]; then
     pactl set-default-source "$usb_source" 2>/dev/null &&
         LOG "Default source: $usb_source" ||

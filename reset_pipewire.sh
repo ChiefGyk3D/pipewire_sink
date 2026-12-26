@@ -372,9 +372,11 @@ apply_defaults_and_volumes() {
 
     pactl set-default-sink "${COMBINED_SINK_NAME}" || LOG "Failed to set default sink (non-fatal)"
 
-    # Set default input source to USB input (prefer analog, accept digital)
+    # Use the first USB HiFi mic, analog, or digital input.
     LOG "Setting default input source..."
-    usb_source=$(pactl list short sources 2>/dev/null | grep "usb-.*\(analog-stereo\|iec958-stereo\)" | grep "alsa_input" | head -1 | awk '{print $2}') || true
+    usb_source=$(pactl list short sources 2>/dev/null |
+        awk '{print $2}' | grep "^alsa_input" |
+        grep -E "usb-.*(HiFi__Mic__source|analog-stereo|iec958-stereo)" | head -1) || true
     if [ -n "$usb_source" ]; then
         LOG "  Setting default source to: $usb_source"
         pactl set-default-source "$usb_source" 2>/dev/null || LOG "  Warning: Could not set default source"

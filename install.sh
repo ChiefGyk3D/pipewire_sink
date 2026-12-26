@@ -278,14 +278,8 @@ configure_rodecaster_default() {
     info "RØDECaster Pro II Default Device Configuration"
     echo "════════════════════════════════════════════════════════"
     echo ""
-    echo "The RØDECaster Pro II has two known issues on Linux:"
-    echo ""
-    echo "  1. Default device resets to HDMI after every reboot/replug"
-    echo "     because PipeWire node name suffixes change each time."
-    echo ""
-    echo "  2. Microphone input levels are lower than on Windows"
-    echo "     because Linux uses the generic USB audio driver instead"
-    echo "     of RØDE's ASIO driver which applies gain normalization."
+    echo "WirePlumber 0.5 can prefer RØDECaster input and output nodes"
+    echo "when choosing defaults. Saved device choices can take precedence."
     echo ""
 
     # Detect if a RodeCaster is present
@@ -298,7 +292,7 @@ configure_rodecaster_default() {
     fi
 
     echo ""
-    echo -n "Install RØDECaster auto-default and priority fix? [Y/n]: "
+    echo -n "Install RØDECaster input and output priority rules? [Y/n]: "
     read -r install_rode
     if [[ "$install_rode" =~ ^[Nn] ]]; then
         info "Skipping RØDECaster configuration"
@@ -307,37 +301,18 @@ configure_rodecaster_default() {
     fi
 
     local WIREPLUMBER_CONF_DIR="${CONFIG_DIR}/wireplumber/wireplumber.conf.d"
-    local WIREPLUMBER_SCRIPTS_DIR="${CONFIG_DIR}/wireplumber/scripts"
-    local WIREPLUMBER_LUA_DIR="${CONFIG_DIR}/wireplumber/main.lua.d"
-
-    mkdir -p "$WIREPLUMBER_CONF_DIR" "$WIREPLUMBER_SCRIPTS_DIR" "$WIREPLUMBER_LUA_DIR"
-
-    # Install priority boost config
-    if [ -f "$SCRIPT_DIR/examples/51-rodecaster-priority.conf" ]; then
-        cp "$SCRIPT_DIR/examples/51-rodecaster-priority.conf" "$WIREPLUMBER_CONF_DIR/"
-        success "Installed RØDECaster priority boost config"
+    local priority_conf="51-rodecaster-priority.conf"
+    mkdir -p "$WIREPLUMBER_CONF_DIR"
+    if ! cmp -s "$SCRIPT_DIR/examples/$priority_conf" "$WIREPLUMBER_CONF_DIR/$priority_conf"; then
+        cp --backup=numbered "$SCRIPT_DIR/examples/$priority_conf" "$WIREPLUMBER_CONF_DIR/"
     fi
-
-    # Install auto-default Lua script
-    if [ -f "$SCRIPT_DIR/examples/rodecaster-default.lua" ]; then
-        cp "$SCRIPT_DIR/examples/rodecaster-default.lua" "$WIREPLUMBER_SCRIPTS_DIR/"
-        success "Installed RØDECaster auto-default script"
-    fi
-
-    # Install Lua loader
-    if [ -f "$SCRIPT_DIR/examples/91-rodecaster-default.lua" ]; then
-        cp "$SCRIPT_DIR/examples/91-rodecaster-default.lua" "$WIREPLUMBER_LUA_DIR/"
-        success "Installed WirePlumber script loader"
-    fi
-
     RODE_INSTALLED=true
 
     # Configure input volume boost
     echo ""
     echo "Microphone Input Volume Boost"
     echo "─────────────────────────────────────────────────────"
-    echo "Linux USB audio levels are typically lower than Windows."
-    echo "A 125% boost compensates for the missing ASIO gain normalization."
+    echo "Setting input volume above 100% can cause clipping."
     echo ""
     echo -n "Apply 125% input volume boost? [Y/n]: "
     read -r boost_vol
@@ -351,13 +326,13 @@ configure_rodecaster_default() {
                 success "Set input volume to 125% on: $rode_src"
             fi
         else
-            info "Volume boost will apply when the RØDECaster is connected"
+            info "Volume unchanged. To boost after connecting the RØDECaster:"
             info "Run: pactl set-source-volume \$(pactl list sources short | grep R__DE | grep -v monitor | awk '{print \$2}') 125%"
         fi
     fi
 
     echo ""
-    success "RØDECaster default device fix installed!"
+    success "Installed RØDECaster priority rules in $WIREPLUMBER_CONF_DIR/$priority_conf"
     info "WirePlumber restart required to activate (will happen on next reboot or run: systemctl --user restart wireplumber)"
 }
 
@@ -701,7 +676,7 @@ print_summary() {
     success "Installed configs to: $CONFIG_DIR"
     success "Audio power-save disabled (no more audio pop on playback start)"
     if [ "${RODE_INSTALLED:-false}" = true ]; then
-        success "RØDECaster Pro II: auto-default + priority boost installed"
+        success "RØDECaster Pro II: input and output priority rules installed"
     fi
     echo ""
     info "Available commands:"
