@@ -7,21 +7,19 @@ Additionally, on Linux:
 - **Default device resets to HDMI** after every reboot/replug (node name suffixes change)
 - **Microphone input levels are lower than Windows** (missing ASIO gain normalization)
 
-## Default Device Fix (NEW)
+## Default Device Priority
 
-Install the auto-default WirePlumber scripts to permanently fix HDMI fallback:
+Choose the RØDECaster option in `./install.sh` or install the WirePlumber 0.5 rules manually.
 
 ```bash
-# Via the installer (recommended)
-./install.sh
-# Select "Y" when prompted for RØDECaster configuration
-
-# Or manually
+mkdir -p ~/.config/wireplumber/wireplumber.conf.d/
 cp examples/51-rodecaster-priority.conf ~/.config/wireplumber/wireplumber.conf.d/
-cp examples/rodecaster-default.lua ~/.config/wireplumber/scripts/
-cp examples/91-rodecaster-default.lua ~/.config/wireplumber/main.lua.d/
 systemctl --user restart wireplumber
+pactl get-default-sink
+pactl get-default-source
 ```
+
+The rules give both nodes a session priority of 2000. Saved defaults take precedence. The defaults helper selects `combined_out` and the first matching USB input, including UCM microphones named with `HiFi__Mic__source`.
 
 ## Input Volume Boost
 
@@ -31,7 +29,7 @@ Compensate for lower Linux USB audio levels (125% matches Windows):
 pactl set-source-volume "$(pactl list sources short | grep R__DE | grep -v monitor | awk '{print $2}')" 125%
 ```
 
-WirePlumber persists this volume automatically.
+Running `pipewire-ensure-defaults` resets ALSA input levels to 100%.
 
 ## Root Cause
 RØDECaster Pro II firmware (especially 1.6.8+) enters a stuck state where it requires **physical USB reconnection** to reset its internal audio routing. Software resets don't work.
